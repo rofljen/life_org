@@ -1,242 +1,244 @@
 'use client'
 
-import { useState } from 'react'
+import { FormEvent, useEffect, useMemo, useState } from 'react'
 
+type Area = 'school' | 'work' | 'training' | 'nutrition' | 'life'
+type Energy = 'low' | 'medium' | 'high'
+type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'ride fuel'
 type Task = {
   id: string
   title: string
-  area: 'school' | 'work' | 'training' | 'nutrition' | 'life'
-  energy: 'low' | 'medium' | 'high'
-  estimatedMinutes?: number
+  area: Area
+  energy: Energy
+  estimatedMinutes: number | null
   completed: boolean
 }
+type CalendarBlock = {
+  id: string
+  title: string
+  area: Area
+  date: string
+  startTime: string
+  endTime: string
+}
+type Meal = {
+  id: string
+  name: string
+  mealType: MealType
+  date: string
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
+}
 
-const areas: Task['area'][] = [
-  'school',
-  'work',
-  'training',
-  'nutrition',
-  'life',
+const AREAS: Area[] = ['school', 'work', 'training', 'nutrition', 'life']
+const ENERGIES: Energy[] = ['low', 'medium', 'high']
+const MEAL_TYPES: MealType[] = [
+  'breakfast',
+  'lunch',
+  'dinner',
+  'snack',
+  'ride fuel',
 ]
 
-const energies: Task['energy'][] = ['low', 'medium', 'high']
+const TASKS_KEY = 'pace-tasks'
+const BLOCKS_KEY = 'pace-calendar-blocks'
+const MEALS_KEY = 'pace-meals'
+
+function todayString() {
+  const date = new Date()
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return localDate.toISOString().slice(0, 10)
+}
+
+function loadSaved<T>(key: string, fallback: T): T {
+  try {
+    const saved = window.localStorage.getItem(key)
+    return saved ? (JSON.parse(saved) as T) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function cardStyle(): React.CSSProperties {
+  return {
+    background: 'white',
+    border: '1px solid #e2e8f0',
+    borderRadius: 16,
+    padding: 20,
+  }
+}
+
+function inputStyle(): React.CSSProperties {
+  return {
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '10px 12px',
+    border: '1px solid #cbd5e1',
+    borderRadius: 8,
+    background: 'white',
+    color: '#0f172a',
+    fontSize: 14,
+  }
+}
+
+function buttonStyle(kind: 'primary' | 'secondary' = 'primary'): React.CSSProperties {
+  return {
+    border: 0,
+    borderRadius: 8,
+    padding: '10px 14px',
+    background: kind === 'primary' ? '#0f172a' : '#e2e8f0',
+    color: kind === 'primary' ? 'white' : '#0f172a',
+    cursor: 'pointer',
+    fontWeight: 700,
+  }
+}
 
 export default function Home() {
-  const [tasks, setTasks] = useState<Task[]>([
-    {
-      id: 'first-task',
-      title: 'Build the Pace dashboard',
-      area: 'life',
-      energy: 'medium',
-      estimatedMinutes: 30,
-      completed: false,
-    },
-  ])
+  const today = todayString()
+  const [loaded, setLoaded] = useState(false)
 
-  const [title, setTitle] = useState('')
-  const [area, setArea] = useState<Task['area']>('life')
-  const [energy, setEnergy] = useState<Task['energy']>('medium')
-  const [minutes, setMinutes] = useState('')
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [blocks, setBlocks] = useState<CalendarBlock[]>([])
+  const [meals, setMeals] = useState<Meal[]>([])
 
-  function addTask(event: React.FormEvent<HTMLFormElement>) {
+  const [taskTitle, setTaskTitle] = useState('')
+  const [taskArea, setTaskArea] = useState<Area>('life')
+  const [taskEnergy, setTaskEnergy] = useState<Energy>('medium')
+  const [taskMinutes, setTaskMinutes] = useState('')
+
+  const [blockTitle, setBlockTitle] = useState('')
+  const [blockArea, setBlockArea] = useState<Area>('life')
+  const [blockDate, setBlockDate] = useState(today)
+  const [blockStart, setBlockStart] = useState('09:00')
+  const [blockEnd, setBlockEnd] = useState('10:00')
+
+  const [mealName, setMealName] = useState('')
+  const [mealType, setMealType] = useState<MealType>('breakfast')
+  const [mealDate, setMealDate] = useState(today)
+  const [calories, setCalories] = useState('')
+  const [protein, setProtein] = useState('')
+  const [carbs, setCarbs] = useState('')
+  const [fat, setFat] = useState('')
+
+  useEffect(() => {
+    setTasks(loadSaved<Task[]>(TASKS_KEY, []))
+    setBlocks(loadSaved<CalendarBlock[]>(BLOCKS_KEY, []))
+    setMeals(loadSaved<Meal[]>(MEALS_KEY, []))
+    setLoaded(true)
+  }, [])
+
+  useEffect(() => {
+    if (loaded) window.localStorage.setItem(TASKS_KEY, JSON.stringify(tasks))
+  }, [tasks, loaded])
+
+  useEffect(() => {
+    if (loaded) window.localStorage.setItem(BLOCKS_KEY, JSON.stringify(blocks))
+  }, [blocks, loaded])
+
+  useEffect(() => {
+    if (loaded) window.localStorage.setItem(MEALS_KEY, JSON.stringify(meals))
+  }, [meals, loaded])
+
+  const todayBlocks = useMemo(
+    () =>
+      blocks
+        .filter((block) => block.date === today)
+        .sort((a, b) => a.startTime.localeCompare(b.startTime)),
+    [blocks, today]
+  )
+
+  const todayMeals = useMemo(
+    () => meals.filter((meal) => meal.date === today),
+    [meals, today]
+  )
+
+  const macros = useMemo(
+    () =>
+      todayMeals.reduce(
+        (totals, meal) => ({
+          calories: totals.calories + meal.calories,
+          protein: totals.protein + meal.protein,
+          carbs: totals.carbs + meal.carbs,
+          fat: totals.fat + meal.fat,
+        }),
+        { calories: 0, protein: 0, carbs: 0, fat: 0 }
+      ),
+    [todayMeals]
+  )
+
+  function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!taskTitle.trim()) return
 
-    const cleanTitle = title.trim()
-    if (!cleanTitle) return
-
-    setTasks((currentTasks) => [
+    setTasks((current) => [
       {
         id: crypto.randomUUID(),
-        title: cleanTitle,
-        area,
-        energy,
-        estimatedMinutes: minutes ? Number(minutes) : undefined,
+        title: taskTitle.trim(),
+        area: taskArea,
+        energy: taskEnergy,
+        estimatedMinutes: taskMinutes ? Number(taskMinutes) : null,
         completed: false,
       },
-      ...currentTasks,
+      ...current,
     ])
 
-    setTitle('')
-    setMinutes('')
+    setTaskTitle('')
+    setTaskMinutes('')
   }
 
   function toggleTask(id: string) {
-    setTasks((currentTasks) =>
-      currentTasks.map((task) =>
+    setTasks((current) =>
+      current.map((task) =>
         task.id === id ? { ...task, completed: !task.completed } : task
       )
     )
   }
 
-  const incompleteCount = tasks.filter((task) => !task.completed).length
+  function deleteTask(id: string) {
+    setTasks((current) => current.filter((task) => task.id !== id))
+  }
 
-  return (
-    <main
-      style={{
-        maxWidth: 760,
-        margin: '0 auto',
-        minHeight: '100vh',
-        padding: '56px 24px',
-        background: '#f8fafc',
-        color: '#0f172a',
-        fontFamily: 'Arial, sans-serif',
-      }}
-    >
-      <header style={{ marginBottom: 32 }}>
-        <p
-          style={{
-            margin: 0,
-            color: '#64748b',
-            fontSize: 13,
-            fontWeight: 700,
-            letterSpacing: '0.12em',
-            textTransform: 'uppercase',
-          }}
-        >
-          Pace
-        </p>
+  function addBlock(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!blockTitle.trim() || !blockDate || !blockStart || !blockEnd) return
 
-        <h1 style={{ fontSize: 38, margin: '10px 0 8px' }}>Today</h1>
+    setBlocks((current) => [
+      ...current,
+      {
+        id: crypto.randomUUID(),
+        title: blockTitle.trim(),
+        area: blockArea,
+        date: blockDate,
+        startTime: blockStart,
+        endTime: blockEnd,
+      },
+    ])
 
-        <p style={{ margin: 0, color: '#475569' }}>
-          {incompleteCount} task{incompleteCount === 1 ? '' : 's'} remaining
-        </p>
-      </header>
+    setBlockTitle('')
+  }
 
-      <form
-        onSubmit={addTask}
-        style={{
-          display: 'grid',
-          gap: 12,
-          padding: 20,
-          marginBottom: 28,
-          background: 'white',
-          border: '1px solid #e2e8f0',
-          borderRadius: 16,
-        }}
-      >
-        <input
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="What needs doing?"
-          style={{
-            padding: 12,
-            border: '1px solid #cbd5e1',
-            borderRadius: 8,
-            fontSize: 16,
-          }}
-        />
+  function deleteBlock(id: string) {
+    setBlocks((current) => current.filter((block) => block.id !== id))
+  }
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr 1fr',
-            gap: 12,
-          }}
-        >
-          <select
-            value={area}
-            onChange={(event) => setArea(event.target.value as Task['area'])}
-            style={{ padding: 10, border: '1px solid #cbd5e1', borderRadius: 8 }}
-          >
-            {areas.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
+  function addMeal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!mealName.trim() || !mealDate) return
 
-          <select
-            value={energy}
-            onChange={(event) =>
-              setEnergy(event.target.value as Task['energy'])
-            }
-            style={{ padding: 10, border: '1px solid #cbd5e1', borderRadius: 8 }}
-          >
-            {energies.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
+    setMeals((current) => [
+      {
+        id: crypto.randomUUID(),
+        name: mealName.trim(),
+        mealType,
+        date: mealDate,
+        calories: Number(calories) || 0,
+        protein: Number(protein) || 0,
+        carbs: Number(carbs) || 0,
+        fat: Number(fat) || 0,
+      },
+      ...current,
+    ])
 
-          <input
-            type="number"
-            min="1"
-            value={minutes}
-            onChange={(event) => setMinutes(event.target.value)}
-            placeholder="Minutes"
-            style={{
-              padding: 10,
-              border: '1px solid #cbd5e1',
-              borderRadius: 8,
-              fontSize: 14,
-            }}
-          />
-        </div>
-
-        <button
-          type="submit"
-          style={{
-            padding: 12,
-            border: 0,
-            borderRadius: 8,
-            background: '#0f172a',
-            color: 'white',
-            cursor: 'pointer',
-            fontSize: 15,
-            fontWeight: 700,
-          }}
-        >
-          Add task
-        </button>
-      </form>
-
-      <section style={{ display: 'grid', gap: 12 }}>
-        {tasks.map((task) => (
-          <article
-            key={task.id}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              padding: 16,
-              background: 'white',
-              border: '1px solid #e2e8f0',
-              borderRadius: 12,
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={task.completed}
-              onChange={() => toggleTask(task.id)}
-              style={{ width: 18, height: 18 }}
-            />
-
-            <div style={{ flex: 1 }}>
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: 16,
-                  fontWeight: 600,
-                  color: task.completed ? '#94a3b8' : '#0f172a',
-                  textDecoration: task.completed ? 'line-through' : 'none',
-                }}
-              >
-                {task.title}
-              </p>
-
-              <p
-                style={{
-                  margin: '5px 0 0',
-                  color: '#64748b',
-                  fontSize: 14,
-                  textTransform: 'capitalize',
-                }}
-              >
-                {task.area} · {task.energy} energy
-                {task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : ''}
-              </p>
-            </div>
-          </article>
-        ))}
-      </section>
-    </main>
-  )
-}
+    setMealName('')
