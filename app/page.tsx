@@ -30,6 +30,7 @@ type Meal = {
   protein: number
   carbs: number
   fat: number
+  fiber: number
 }
 
 const AREAS: Area[] = ['school', 'work', 'training', 'nutrition', 'life']
@@ -121,6 +122,7 @@ export default function Home() {
   const [protein, setProtein] = useState('')
   const [carbs, setCarbs] = useState('')
   const [fat, setFat] = useState('')
+  const [fiber, setFiber] = useState('')
 
   useEffect(() => {
     setTasks(loadSaved<Task[]>(TASKS_KEY, []))
@@ -162,8 +164,9 @@ export default function Home() {
           protein: totals.protein + meal.protein,
           carbs: totals.carbs + meal.carbs,
           fat: totals.fat + meal.fat,
+          fiber: totals.fiber + meal.fiber,
         }),
-        { calories: 0, protein: 0, carbs: 0, fat: 0 }
+        { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }
       ),
     [todayMeals]
   )
@@ -237,6 +240,7 @@ export default function Home() {
         protein: Number(protein) || 0,
         carbs: Number(carbs) || 0,
         fat: Number(fat) || 0,
+        fiber: Number(fiber) || 0,
       },
       ...current,
     ])
@@ -246,6 +250,7 @@ export default function Home() {
     setProtein('')
     setCarbs('')
     setFat('')
+    setFiber('')
   }
 
   function deleteMeal(id: string) {
@@ -308,6 +313,7 @@ export default function Home() {
           ['Protein', `${macros.protein} g`],
           ['Carbohydrates', `${macros.carbs} g`],
           ['Fat', `${macros.fat} g`],
+          ['Fiber', `${macros.fiber} g`]
         ].map(([label, value]) => (
           <div key={label} style={{ ...cardStyle(), padding: 16 }}>
             <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>{label}</p>
@@ -521,7 +527,7 @@ export default function Home() {
             style={inputStyle()}
           />
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 8 }}>
             <input
               type="number"
               min="0"
@@ -554,6 +560,14 @@ export default function Home() {
               placeholder="Fat g"
               style={inputStyle()}
             />
+            <input
+              type="number"
+              min="0"
+              value={fiber}
+              onChange={(event) => setFiber(event.target.value)}
+              placeholder="Fiber g"
+              style={inputStyle()}
+              />
           </div>
 
           <button type="submit" style={buttonStyle()}>Log meal</button>
@@ -579,7 +593,7 @@ export default function Home() {
               <div style={{ flex: 1 }}>
                 <p style={{ margin: 0, fontWeight: 700 }}>{meal.name}</p>
                 <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 13 }}>
-                  {meal.mealType} · {meal.calories} kcal · P {meal.protein} g · C {meal.carbs} g · F {meal.fat} g
+                  {meal.mealType} · {meal.calories} kcal · P {meal.protein} g · C {meal.carbs} g · F {meal.fat} g · Fiber {meal.fiber} g
                 </p>
               </div>
               <button
