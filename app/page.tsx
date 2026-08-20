@@ -242,3 +242,357 @@ export default function Home() {
     ])
 
     setMealName('')
+    setCalories('')
+    setProtein('')
+    setCarbs('')
+    setFat('')
+  }
+
+  function deleteMeal(id: string) {
+    setMeals((current) => current.filter((meal) => meal.id !== id))
+  }
+
+  const remainingTasks = tasks.filter((task) => !task.completed).length
+
+  if (!loaded) {
+    return (
+      <main style={{ maxWidth: 980, margin: '0 auto', padding: 48 }}>
+        Loading Pace…
+      </main>
+    )
+  }
+
+  return (
+    <main
+      style={{
+        maxWidth: 980,
+        margin: '0 auto',
+        minHeight: '100vh',
+        padding: '48px 24px 80px',
+        background: '#f8fafc',
+        color: '#0f172a',
+        fontFamily: 'Arial, sans-serif',
+      }}
+    >
+      <header style={{ marginBottom: 32 }}>
+        <p
+          style={{
+            margin: 0,
+            color: '#64748b',
+            fontSize: 13,
+            fontWeight: 700,
+            letterSpacing: '0.12em',
+            textTransform: 'uppercase',
+          }}
+        >
+          Pace · Personal Operating System
+        </p>
+        <h1 style={{ fontSize: 40, margin: '10px 0 8px' }}>Today</h1>
+        <p style={{ margin: 0, color: '#475569', fontSize: 17 }}>
+          {remainingTasks} task{remainingTasks === 1 ? '' : 's'} remaining ·{' '}
+          {todayBlocks.length} planned block{todayBlocks.length === 1 ? '' : 's'} ·{' '}
+          {todayMeals.length} meal{todayMeals.length === 1 ? '' : 's'} logged
+        </p>
+      </header>
+
+      <section
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+          gap: 12,
+          marginBottom: 28,
+        }}
+      >
+        {[
+          ['Calories', `${macros.calories} kcal`],
+          ['Protein', `${macros.protein} g`],
+          ['Carbohydrates', `${macros.carbs} g`],
+          ['Fat', `${macros.fat} g`],
+        ].map(([label, value]) => (
+          <div key={label} style={{ ...cardStyle(), padding: 16 }}>
+            <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>{label}</p>
+            <p style={{ fontSize: 24, fontWeight: 800, margin: '6px 0 0' }}>{value}</p>
+          </div>
+        ))}
+      </section>
+
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
+        <div style={cardStyle()}>
+          <h2 style={{ marginTop: 0 }}>Tasks</h2>
+
+          <form onSubmit={addTask} style={{ display: 'grid', gap: 10, marginBottom: 18 }}>
+            <input
+              value={taskTitle}
+              onChange={(event) => setTaskTitle(event.target.value)}
+              placeholder="What needs doing?"
+              style={inputStyle()}
+            />
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+              <select
+                value={taskArea}
+                onChange={(event) => setTaskArea(event.target.value as Area)}
+                style={inputStyle()}
+              >
+                {AREAS.map((area) => <option key={area}>{area}</option>)}
+              </select>
+
+              <select
+                value={taskEnergy}
+                onChange={(event) => setTaskEnergy(event.target.value as Energy)}
+                style={inputStyle()}
+              >
+                {ENERGIES.map((energy) => <option key={energy}>{energy}</option>)}
+              </select>
+
+              <input
+                type="number"
+                min="1"
+                value={taskMinutes}
+                onChange={(event) => setTaskMinutes(event.target.value)}
+                placeholder="Minutes"
+                style={inputStyle()}
+              />
+            </div>
+
+            <button type="submit" style={buttonStyle()}>Add task</button>
+          </form>
+
+          <div style={{ display: 'grid', gap: 10 }}>
+            {tasks.length === 0 && (
+              <p style={{ color: '#64748b', margin: 0 }}>No tasks yet.</p>
+            )}
+
+            {tasks.map((task) => (
+              <div
+                key={task.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: 12,
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 10,
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={task.completed}
+                  onChange={() => toggleTask(task.id)}
+                  style={{ width: 18, height: 18 }}
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p
+                    style={{
+                      margin: 0,
+                      fontWeight: 700,
+                      textDecoration: task.completed ? 'line-through' : 'none',
+                      color: task.completed ? '#94a3b8' : '#0f172a',
+                    }}
+                  >
+                    {task.title}
+                  </p>
+                  <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 13 }}>
+                    {task.area} · {task.energy} energy
+                    {task.estimatedMinutes ? ` · ${task.estimatedMinutes} min` : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => deleteTask(task.id)}
+                  style={{ ...buttonStyle('secondary'), padding: '6px 9px', fontSize: 12 }}
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div style={cardStyle()}>
+          <h2 style={{ marginTop: 0 }}>Today’s schedule</h2>
+
+          <form onSubmit={addBlock} style={{ display: 'grid', gap: 10, marginBottom: 18 }}>
+            <input
+              value={blockTitle}
+              onChange={(event) => setBlockTitle(event.target.value)}
+              placeholder="Work, workout, meal prep…"
+              style={inputStyle()}
+            />
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <input
+                type="date"
+                value={blockDate}
+                onChange={(event) => setBlockDate(event.target.value)}
+                style={inputStyle()}
+              />
+              <select
+                value={blockArea}
+                onChange={(event) => setBlockArea(event.target.value as Area)}
+                style={inputStyle()}
+              >
+                {AREAS.map((area) => <option key={area}>{area}</option>)}
+              </select>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <input
+                type="time"
+                value={blockStart}
+                onChange={(event) => setBlockStart(event.target.value)}
+                style={inputStyle()}
+              />
+              <input
+                type="time"
+                value={blockEnd}
+                onChange={(event) => setBlockEnd(event.target.value)}
+                style={inputStyle()}
+              />
+            </div>
+
+            <button type="submit" style={buttonStyle()}>Add calendar block</button>
+          </form>
+
+          <div style={{ display: 'grid', gap: 10 }}>
+            {todayBlocks.length === 0 && (
+              <p style={{ color: '#64748b', margin: 0 }}>No blocks planned for today.</p>
+            )}
+
+            {todayBlocks.map((block) => (
+              <div
+                key={block.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: 12,
+                  borderLeft: '4px solid #0f172a',
+                  background: '#f8fafc',
+                  borderRadius: 8,
+                }}
+              >
+                <p style={{ margin: 0, minWidth: 92, fontSize: 13, color: '#475569' }}>
+                  {block.startTime}–{block.endTime}
+                </p>
+                <div style={{ flex: 1 }}>
+                  <p style={{ margin: 0, fontWeight: 700 }}>{block.title}</p>
+                  <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 13 }}>
+                    {block.area}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => deleteBlock(block.id)}
+                  style={{ ...buttonStyle('secondary'), padding: '6px 9px', fontSize: 12 }}
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section style={{ ...cardStyle(), marginTop: 20 }}>
+        <h2 style={{ marginTop: 0 }}>Meal log</h2>
+
+        <form onSubmit={addMeal} style={{ display: 'grid', gap: 10, marginBottom: 18 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8 }}>
+            <input
+              value={mealName}
+              onChange={(event) => setMealName(event.target.value)}
+              placeholder="Meal or snack description"
+              style={inputStyle()}
+            />
+            <select
+              value={mealType}
+              onChange={(event) => setMealType(event.target.value as MealType)}
+              style={inputStyle()}
+            >
+              {MEAL_TYPES.map((type) => <option key={type}>{type}</option>)}
+            </select>
+          </div>
+
+          <input
+            type="date"
+            value={mealDate}
+            onChange={(event) => setMealDate(event.target.value)}
+            style={inputStyle()}
+          />
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+            <input
+              type="number"
+              min="0"
+              value={calories}
+              onChange={(event) => setCalories(event.target.value)}
+              placeholder="kcal"
+              style={inputStyle()}
+            />
+            <input
+              type="number"
+              min="0"
+              value={protein}
+              onChange={(event) => setProtein(event.target.value)}
+              placeholder="Protein g"
+              style={inputStyle()}
+            />
+            <input
+              type="number"
+              min="0"
+              value={carbs}
+              onChange={(event) => setCarbs(event.target.value)}
+              placeholder="Carbs g"
+              style={inputStyle()}
+            />
+            <input
+              type="number"
+              min="0"
+              value={fat}
+              onChange={(event) => setFat(event.target.value)}
+              placeholder="Fat g"
+              style={inputStyle()}
+            />
+          </div>
+
+          <button type="submit" style={buttonStyle()}>Log meal</button>
+        </form>
+
+        <div style={{ display: 'grid', gap: 10 }}>
+          {todayMeals.length === 0 && (
+            <p style={{ color: '#64748b', margin: 0 }}>No meals logged today.</p>
+          )}
+
+          {todayMeals.map((meal) => (
+            <div
+              key={meal.id}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 12,
+                padding: 12,
+                border: '1px solid #e2e8f0',
+                borderRadius: 10,
+              }}
+            >
+              <div style={{ flex: 1 }}>
+                <p style={{ margin: 0, fontWeight: 700 }}>{meal.name}</p>
+                <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: 13 }}>
+                  {meal.mealType} · {meal.calories} kcal · P {meal.protein} g · C {meal.carbs} g · F {meal.fat} g
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => deleteMeal(meal.id)}
+                style={{ ...buttonStyle('secondary'), padding: '6px 9px', fontSize: 12 }}
+              >
+                Delete
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+    </main>
+  )
+}
