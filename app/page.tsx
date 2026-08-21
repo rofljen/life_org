@@ -32,6 +32,21 @@ type Meal = {
   fat: number
   fiber: number
 }
+type NutritionTargets = {
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
+  fiber: number
+}
+
+const DEFAULT_TARGETS: NutritionTargets = {
+  calories: 1950,
+  protien: 120,
+  carbs: 220,
+  fat: 65,
+  fiber: 30,
+}
 
 const AREAS: Area[] = ['school', 'work', 'training', 'nutrition', 'life']
 const ENERGIES: Energy[] = ['low', 'medium', 'high']
@@ -46,6 +61,7 @@ const MEAL_TYPES: MealType[] = [
 const TASKS_KEY = 'pace-tasks'
 const BLOCKS_KEY = 'pace-calendar-blocks'
 const MEALS_KEY = 'pace-meals'
+const TARGETS_KEY = 'pace-nutrition-targets'
 
 function todayString() {
   const date = new Date()
@@ -103,6 +119,8 @@ export default function Home() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [blocks, setBlocks] = useState<CalendarBlock[]>([])
   const [meals, setMeals] = useState<Meal[]>([])
+  const [targets, setTargets] = useState<NutritionTargets>(DEFAULT_TARGETS)
+  const [showTargets, setShowTargets] = useState(false)
 
   const [taskTitle, setTaskTitle] = useState('')
   const [taskArea, setTaskArea] = useState<Area>('life')
@@ -128,6 +146,7 @@ export default function Home() {
     setTasks(loadSaved<Task[]>(TASKS_KEY, []))
     setBlocks(loadSaved<CalendarBlock[]>(BLOCKS_KEY, []))
     setMeals(loadSaved<Meal[]>(MEALS_KEY, []))
+    setTargets(loadSaved<NutritionTargets>(TARGETS_KEY, DEFAULT_TARGETS))
     setLoaded(true)
   }, [])
 
@@ -142,6 +161,12 @@ export default function Home() {
   useEffect(() => {
     if (loaded) window.localStorage.setItem(MEALS_KEY, JSON.stringify(meals))
   }, [meals, loaded])
+
+  useEffect(() => {
+  if (loaded) {
+    window.localStorage.setItem(TARGETS_KEY, JSON.stringify(targets))
+  }
+}, [targets, loaded])
 
   const todayBlocks = useMemo(
     () =>
@@ -300,27 +325,117 @@ export default function Home() {
         </p>
       </header>
 
-      <section
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-          gap: 12,
-          marginBottom: 28,
-        }}
-      >
-        {[
-          ['Calories', `${macros.calories} kcal`],
-          ['Protein', `${macros.protein} g`],
-          ['Carbohydrates', `${macros.carbs} g`],
-          ['Fat', `${macros.fat} g`],
-          ['Fiber', `${macros.fiber} g`]
-        ].map(([label, value]) => (
-          <div key={label} style={{ ...cardStyle(), padding: 16 }}>
-            <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>{label}</p>
-            <p style={{ fontSize: 24, fontWeight: 800, margin: '6px 0 0' }}>{value}</p>
+      <section style={{ marginBottom: 28 }}>
+  <div
+    style={{
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 10,
+    }}
+  >
+    <h2 style={{ margin: 0, fontSize: 20 }}>Nutrition targets</h2>
+
+    <button
+      type="button"
+      onClick={() => setShowTargets((current) => !current)}
+      style={buttonStyle('secondary')}
+    >
+      {showTargets ? 'Done' : 'Edit targets'}
+    </button>
+  </div>
+
+  {showTargets && (
+    <div
+      style={{
+        ...cardStyle(),
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+        gap: 10,
+        marginBottom: 12,
+      }}
+    >
+      {(
+        [
+          ['calories', 'Calories'],
+          ['protein', 'Protein (g)'],
+          ['carbs', 'Carbs (g)'],
+          ['fat', 'Fat (g)'],
+          ['fiber', 'Fiber (g)'],
+        ] as [keyof NutritionTargets, string][]
+      ).map(([key, label]) => (
+        <label key={key} style={{ display: 'grid', gap: 6, fontSize: 13 }}>
+          {label}
+          <input
+            type="number"
+            min="0"
+            value={targets[key]}
+            onChange={(event) =>
+              setTargets((current) => ({
+                ...current,
+                [key]: Number(event.target.value) || 0,
+              }))
+            }
+            style={inputStyle()}
+          />
+        </label>
+      ))}
+    </div>
+  )}
+
+  <div
+    style={{
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+      gap: 12,
+    }}
+  >
+    {(
+      [
+        ['calories', 'Calories', 'kcal'],
+        ['protein', 'Protein', 'g'],
+        ['carbs', 'Carbohydrates', 'g'],
+        ['fat', 'Fat', 'g'],
+        ['fiber', 'Fiber', 'g'],
+      ] as [keyof NutritionTargets, string, string][]
+    ).map(([key, label, unit]) => {
+      const consumed = macros[key]
+      const target = targets[key]
+      const percent = target === 0 ? 0 : Math.min(100, Math.round((consumed / target) * 100))
+
+      return (
+        <div key={key} style={{ ...cardStyle(), padding: 16 }}>
+          <p style={{ color: '#64748b', fontSize: 13, margin: 0 }}>{label}</p>
+          <p style={{ fontSize: 22, fontWeight: 800, margin: '6px 0 8px' }}>
+            {consumed} / {target} {unit}
+          </p>
+
+          <div
+            style={{
+              height: 8,
+              overflow: 'hidden',
+              borderRadius: 99,
+              background: '#e2e8f0',
+            }}
+          >
+            <div
+              style={{
+                width: `${percent}%`,
+                height: '100%',
+                borderRadius: 99,
+                background: '#0f172a',
+              }}
+            />
           </div>
-        ))}
-      </section>
+
+          <p style={{ color: '#64748b', fontSize: 12, margin: '7px 0 0' }}>
+            {percent}% of target
+          </p>
+        </div>
+      )
+    })}
+  </div>
+</section>
 
       <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
         <div style={cardStyle()}>
