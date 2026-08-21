@@ -112,8 +112,28 @@ function buttonStyle(kind: 'primary' | 'secondary' = 'primary'): React.CSSProper
   }
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+function dateKey(year: number, month: number, day: number) {
+  const monthText = String(month + 1).padStart(2, '0')
+  const dayText = String(day).padStart(2, '0')
+  return `${year}-${monthText}-${dayText}`
+}
+
+function formatMonth(date: Date) {
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+  }).format(date)
+}
+
 export default function Home() {
   const today = todayString()
+  const [view, setView] = useState<'today' | 'calendar'>('today')
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+  const now = new Date()
+  return new Date(now.getFullYear(), now.getMonth(), 1)
+})
   const [loaded, setLoaded] = useState(false)
 
   const [tasks, setTasks] = useState<Task[]>([])
@@ -175,6 +195,28 @@ export default function Home() {
         .sort((a, b) => a.startTime.localeCompare(b.startTime)),
     [blocks, today]
   )
+
+  const calendarDays = useMemo(() => {
+  const year = calendarMonth.getFullYear()
+  const month = calendarMonth.getMonth()
+  const firstWeekday = new Date(year, month, 1).getDay()
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const cells: Array<number | null> = []
+
+  for (let index = 0; index < firstWeekday; index += 1) {
+    cells.push(null)
+  }
+
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    cells.push(day)
+  }
+
+  while (cells.length % 7 !== 0) {
+    cells.push(null)
+  }
+
+  return cells
+}, [calendarMonth])
 
   const todayMeals = useMemo(
     () => meals.filter((meal) => meal.date === today),
@@ -324,7 +366,26 @@ export default function Home() {
           {todayMeals.length} meal{todayMeals.length === 1 ? '' : 's'} logged
         </p>
       </header>
+      <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
+  <button
+    type="button"
+    onClick={() => setView('today')}
+    style={buttonStyle(view === 'today' ? 'primary' : 'secondary')}
+  >
+    Today
+  </button>
 
+  <button
+    type="button"
+    onClick={() => setView('calendar')}
+    style={buttonStyle(view === 'calendar' ? 'primary' : 'secondary')}
+  >
+    Calendar
+  </button>
+</div>
+      
+{view === 'today' ? (
+  <>
       <section style={{ marginBottom: 28 }}>
   <div
     style={{
@@ -722,6 +783,169 @@ export default function Home() {
           ))}
         </div>
       </section>
+      </>
+) : (
+  <section style={cardStyle()}>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        marginBottom: 18,
+      }}
+    >
+      <button
+        type="button"
+        onClick={() =>
+          setCalendarMonth(
+            (current) =>
+              new Date(current.getFullYear(), current.getMonth() - 1, 1)
+          )
+        }
+        style={buttonStyle('secondary')}
+      >
+        ← Previous
+      </button>
+
+      <h2 style={{ margin: 0 }}>{formatMonth(calendarMonth)}</h2>
+
+      <button
+        type="button"
+        onClick={() =>
+          setCalendarMonth(
+            (current) =>
+              new Date(current.getFullYear(), current.getMonth() + 1, 1)
+          )
+        }
+        style={buttonStyle('secondary')}
+      >
+        Next →
+      </button>
+    </div>
+
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+        gap: 6,
+        marginBottom: 6,
+      }}
+    >
+      {WEEKDAYS.map((weekday) => (
+        <div
+          key={weekday}
+          style={{
+            padding: 8,
+            color: '#64748b',
+            fontSize: 12,
+            fontWeight: 700,
+            textAlign: 'center',
+          }}
+        >
+          {weekday}
+        </div>
+      ))}
+    </div>
+
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+        gap: 6,
+      }}
+    >
+      {calendarDays.map((day, index) => {
+        if (day === null) {
+          return (
+            <div
+              key={`empty-${index}`}
+              style={{
+                minHeight: 118,
+                background: '#f8fafc',
+                borderRadius: 8,
+              }}
+            />
+          )
+        }
+
+        const key = dateKey(
+          calendarMonth.getFullYear(),
+          calendarMonth.getMonth(),
+          day
+        )
+        const dayBlocks = blocks
+          .filter((block) => block.date === key)
+          .sort((a, b) => a.startTime.localeCompare(b.startTime))
+        const isToday = key === today
+
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={() => {
+              setBlockDate(key)
+              setView('today')
+            }}
+            style={{
+              minHeight: 118,
+              padding: 8,
+              overflow: 'hidden',
+              textAlign: 'left',
+              verticalAlign: 'top',
+              border: isToday ? '2px solid #0f172a' : '1px solid #e2e8f0',
+              borderRadius: 8,
+              background: 'white',
+              color: '#0f172a',
+              cursor: 'pointer',
+            }}
+          >
+            <span
+              style={{
+                display: 'block',
+                marginBottom: 6,
+                fontSize: 13,
+                fontWeight: isToday ? 800 : 600,
+              }}
+            >
+              {day}
+            </span>
+
+            {dayBlocks.slice(0, 3).map((block) => (
+              <span
+                key={block.id}
+                style={{
+                  display: 'block',
+                  overflow: 'hidden',
+                  marginBottom: 4,
+                  padding: '3px 5px',
+                  borderRadius: 4,
+                  background: '#e2e8f0',
+                  fontSize: 10,
+                  lineHeight: 1.2,
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {block.startTime} {block.title}
+              </span>
+            ))}
+
+            {dayBlocks.length > 3 && (
+              <span style={{ color: '#64748b', fontSize: 10 }}>
+                +{dayBlocks.length - 3} more
+              </span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+
+    <p style={{ margin: '16px 0 0', color: '#64748b', fontSize: 13 }}>
+      Click a date to return to Today and set that date in the calendar-block form.
+    </p>
+  </section>
+)}
     </main>
   )
 }
