@@ -42,7 +42,7 @@ type NutritionTargets = {
 
 const DEFAULT_TARGETS: NutritionTargets = {
   calories: 1950,
-  protien: 120,
+  protein: 120,
   carbs: 220,
   fat: 65,
   fiber: 30,
